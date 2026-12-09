@@ -502,6 +502,12 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Pull = GPIO_PULLDOWN;
   HAL_GPIO_Init(GPIOE, &GPIO_InitStruct);
 
+  /*Configure GPIO pin : EXT_HL_IN_Pin */
+  GPIO_InitStruct.Pin = EXT_HL_IN_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  HAL_GPIO_Init(EXT_HL_IN_GPIO_Port, &GPIO_InitStruct);
+
   /*Configure GPIO pins : SCOPE_Pin AUXOUT_Pin */
   GPIO_InitStruct.Pin = SCOPE_Pin|AUXOUT_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
@@ -509,11 +515,11 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_HIGH;
   HAL_GPIO_Init(GPIOE, &GPIO_InitStruct);
 
-  /*Configure GPIO pin : IO3_Pin */
-  GPIO_InitStruct.Pin = IO3_Pin;
+  /*Configure GPIO pins : IO3_Pin HL_IN_PLACE_Pin */
+  GPIO_InitStruct.Pin = IO3_Pin|HL_IN_PLACE_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
   GPIO_InitStruct.Pull = GPIO_PULLDOWN;
-  HAL_GPIO_Init(IO3_GPIO_Port, &GPIO_InitStruct);
+  HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
 
   /*Configure GPIO pin : IO4_Pin */
   GPIO_InitStruct.Pin = IO4_Pin;

@@ -67,6 +67,8 @@ uint32_t freq_meas_hz(uint32_t gate_ms);
 #define IN2_GPIO_Port GPIOE
 #define STLK_MCO_Pin GPIO_PIN_0
 #define STLK_MCO_GPIO_Port GPIOH
+#define EXT_HL_IN_Pin GPIO_PIN_3
+#define EXT_HL_IN_GPIO_Port GPIOA
 #define SCOPE_Pin GPIO_PIN_7
 #define SCOPE_GPIO_Port GPIOE
 #define AUXOUT_Pin GPIO_PIN_8
@@ -93,6 +95,8 @@ uint32_t freq_meas_hz(uint32_t gate_ms);
 #define OUT_DE_GPIO_Port GPIOG
 #define DCC_IN_Pin GPIO_PIN_3
 #define DCC_IN_GPIO_Port GPIOB
+#define HL_IN_PLACE_Pin GPIO_PIN_4
+#define HL_IN_PLACE_GPIO_Port GPIOB
 #define FUNC_IN_Pin GPIO_PIN_5
 #define FUNC_IN_GPIO_Port GPIOB
 
