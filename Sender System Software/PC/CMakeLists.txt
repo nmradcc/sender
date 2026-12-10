@@ -22,7 +22,7 @@ set(PC_VERSION_PREFIX B)
 set(PC_VERSION_MAJOR 7)
 set(PC_VERSION_MINOR 0)
 set(PC_VERSION_PATCH 0)
-set(PC_VERSION_BUILD 0)
+set(PC_VERSION_BUILD 1)
 
 set(_pc_ver_rel_D DEB)
 set(_pc_ver_rel_X EXP)
