@@ -37,6 +37,10 @@ const BYTE		GEN_F3_BIT 		        = 0x40; // F3/AUX3 bit.
 const BYTE		GEN_F3_MASK		        = 0x40; // F3/AUX3 mask bit.
 const BYTE		GEN_F4_BIT 		        = 0x80; // F4/AUX4 bit.
 const BYTE		GEN_F4_MASK		        = 0x80; // F4/AUX4 mask bit.
+const BYTE		GEN2_HL_IN_PLACE_BIT	= 0x01; // External headlight connected.
+const BYTE		GEN2_HL_IN_PLACE_MASK	= 0x01; // External headlight connected mask.
+const BYTE		GEN2_EXT_HL_IN_BIT	    = 0x02; // External headlight input.
+const BYTE		GEN2_EXT_HL_IN_MASK	    = 0x02; // External headlight input mask.
 
 enum Scope_states
 {
@@ -80,6 +84,7 @@ class Send_reg
 	bool	get_log_pktdata( void ) const { return ( m_log_pktdata ); }
 
 	BYTE	get_gen( void ) const;
+	bool	get_gen2( BYTE &gen2 ) const;
 	bool	get_gen_fb( Dec_types idec_type ) const;
 
 	/* Simple set methods */
