@@ -103,6 +103,21 @@ Send_reg::get_gen( void ) const
 			{
 				DBGLOG( "Send_reg::get_gen() GEN1 %02X GEN2 %02X", gen1, gen2 );
 			}
+			// special case if external headlight sensor input is present.
+			if ( ( gen2 & GEN2_HL_IN_PLACE_BIT ) && ( Args.get_func_mask() & FUNC_F0_MASK ) )
+			{
+				gen1 &= ~(GEN_RL_BIT | GEN_FL_BIT);
+				const BYTE lamp_bit = Args.get_lamp_rear() ? GEN_RL_BIT : GEN_FL_BIT;
+				if ( gen2 & GEN2_EXT_HL_IN_BIT )
+				{
+					gen1 |= lamp_bit;
+				}
+				else
+				{
+					gen1 &= ~lamp_bit;
+				}
+			}
+
 			return ( gen1 & GEN_INPUT1_MASK );
 		}
 	}
@@ -110,6 +125,15 @@ Send_reg::get_gen( void ) const
 	// No decoder feedback wiring present; simulate a floating (pulled-up)
 	// input so checks fail the same way a disconnected decoder would.
 	return ( 0x03 );
+}
+
+bool
+Send_reg::get_gen2(
+	BYTE	&gen2 ) const
+{
+	BYTE	gen1;
+
+	return ( m_hw_if != nullptr && m_hw_if->get_gen_in( gen1, gen2 ) );
 }
 
 bool

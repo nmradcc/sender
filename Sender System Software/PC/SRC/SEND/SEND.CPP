@@ -1137,12 +1137,16 @@ Key_val			init_key )					// Initial key value.
 
 				if ( Lhw_if != nullptr && Lhw_if->get_status( io_st ) )
 				{
-					printf( "\nI/O inputs (IO4..IO1, IN3..IN0): " );
+					printf( "\nI/O inputs (EXT_HL_IN, HL_IN_PLACE, IO4..IO1, IN3..IN0): " );
+					putchar( ( io_st.gen2 & GEN2_EXT_HL_IN_BIT ) ? '1' : '0' );
+					putchar( ( io_st.gen2 & GEN2_HL_IN_PLACE_BIT ) ? '1' : '0' );
 					for ( BYTE mask = 0x80; mask != 0; mask >>= 1 )
 					{
 						putchar( ( io_st.gen1 & mask ) ? '1' : '0' );
 					}
-					printf( " (0x%02X)\n", io_st.gen1 );
+					printf( " (0x%03X)\n",
+						(unsigned)( ( ( io_st.gen2 & ( GEN2_EXT_HL_IN_BIT |
+							GEN2_HL_IN_PLACE_BIT ) ) << 8 ) | io_st.gen1 ) );
 					printf( "I/O outputs DCC output %s, queue depth %u\n",
 						io_st.running ? "running" : "stopped",
 						(unsigned)io_st.queue_depth );

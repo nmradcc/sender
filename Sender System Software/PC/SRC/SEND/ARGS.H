@@ -48,6 +48,11 @@ const u_int LOG_PACKET_COMMAND_BIT = 0x02;              // Log command activity.
 const u_int LOG_PACKET_DATA_BIT    = 0x04;              // Log packet data.
 const u_int LOG_IO_BIT          = 0x08;                 // Log IO data.
 const u_int LOG_NO_ABORT_BIT    = 0x10;                 // Don't abort on errors.
+const BYTE FUNC_F1_MASK         = 0x01;                 // F1/AUX1.
+const BYTE FUNC_F2_MASK         = 0x02;                 // F2/AUX2.
+const BYTE FUNC_F3_MASK         = 0x04;                 // F3/AUX3.
+const BYTE FUNC_F4_MASK         = 0x08;                 // F4/AUX4.
+const BYTE FUNC_F0_MASK         = 0x10;                 // F0/lamp.
 const Bits_t	DEF_TESTS_MASK	=	(~0L & 0x003FFFFFUL);	// Default test mask; bits 22-31 are reserved and kept clear.
 // Default clock mask; bit 17 (out-of-spec negative test) is opt-in, bits 18-31 are reserved.
 const Bits_t	DEF_CLOCKS_MASK	=	(~0L & 0x00001CE7UL)
