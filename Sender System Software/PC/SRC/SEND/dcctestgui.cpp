@@ -12,6 +12,7 @@
 #include <windows.h>
 #include <commdlg.h>
 #include <commctrl.h>
+#include "functiontab.h"
 #include "send.h"
 #include "args.h"
 #include <string>
@@ -519,21 +520,34 @@ UpdateLampCtrls( void )
 /*---------------------------------------------------------------------------
  * Keep the FUNCS mask hex field and the per-bit checkboxes in sync.
  *-------------------------------------------------------------------------*/
-static void
+static bool
 SyncBitsFromFuncs( void )
 {
-	unsigned long mask = GetEditULong( ID_EDIT_FUNCS );
+	unsigned long mask;
+	if ( !ParseFunctionMask( GetEditText( ID_EDIT_FUNCS ), mask ) )
+	{
+		MessageBox( g_hMain, "Enter a valid hexadecimal function mask.",
+			"sendgui", MB_ICONERROR );
+		return false;
+	}
+	if ( ( mask & REQUIRED_FUNCTION_BIT ) == 0 )
+	{
+		mask |= REQUIRED_FUNCTION_BIT;
+		SetMaskUInt( ID_EDIT_FUNCS, ID_EDIT_FUNCS_GENERAL, mask );
+	}
 	for ( int i = 0; i < FUNCBIT_COUNT; i++ )
 	{
 		SetChecked( ID_CHK_FUNCBIT_BASE + i, ( mask & ( 1UL << i ) ) != 0 );
 	}
 	UpdateLampCtrls();
+	return true;
 }
 
 static void
 SyncFuncsFromBits( void )
 {
-	unsigned long mask = 0;
+	unsigned long mask = REQUIRED_FUNCTION_BIT;
+	SetChecked( ID_CHK_FUNCBIT_BASE + 4, true );
 	for ( int i = 0; i < FUNCBIT_COUNT; i++ )
 	{
 		if ( IsChecked( ID_CHK_FUNCBIT_BASE + i ) )
@@ -586,7 +600,7 @@ ResetClocksMaskDefault( void )
 static void
 ResetFuncsMaskDefault( void )
 {
-	SetMaskUInt( ID_EDIT_FUNCS, ID_EDIT_FUNCS_GENERAL, 0x1F );
+	SetMaskUInt( ID_EDIT_FUNCS, ID_EDIT_FUNCS_GENERAL, DEF_FUNC_MASK );
 	SyncBitsFromFuncs();
 }
 
@@ -609,7 +623,7 @@ LoadDefaults( void )
 	SetEditText( ID_EDIT_MCU_PORT, "COM3" );
 	SetMaskUInt( ID_EDIT_TESTS, ID_EDIT_TESTS_GENERAL, DEF_TESTS_MASK );
 	SetMaskUInt( ID_EDIT_CLOCKS, ID_EDIT_CLOCKS_GENERAL, DEF_CLOCKS_MASK );
-	SetMaskUInt( ID_EDIT_FUNCS, ID_EDIT_FUNCS_GENERAL, 0x1F );
+	SetMaskUInt( ID_EDIT_FUNCS, ID_EDIT_FUNCS_GENERAL, DEF_FUNC_MASK );
 	SetMaskUInt( ID_EDIT_LOG, ID_EDIT_LOG_GENERAL, 0x01 );
 
 	for ( size_t i = 0; i < _countof( g_flagCtrls ); i++ )
@@ -773,6 +787,7 @@ LoadCfgFile( const char *path )
 	SyncBitsFromClocks();
 	SyncBitsFromFuncs();
 	SyncBitsFromLog();
+	UpdateFunctionTab( g_hMain, ID_TAB, ID_COMBO_TYPE );
 	return true;
 }
 
@@ -785,6 +800,10 @@ LoadCfgFile( const char *path )
 static bool
 SaveCfgFile( const char *path )
 {
+	if ( !SyncBitsFromFuncs() )
+	{
+		return false;
+	}
 	std::vector<std::pair<std::string, std::string>> fields;
 	char buf[512];
 
@@ -1395,7 +1414,7 @@ LaunchMcuSmokeTest( HWND hwnd )
 /*---------------------------------------------------------------------------
  * Layout.
  *-------------------------------------------------------------------------*/
-static void
+static bool
 CreateControls( HWND hwnd )
 {
 	const int labelW = 110;
@@ -1405,7 +1424,7 @@ CreateControls( HWND hwnd )
 
 	/* Tab strip switches between the general options page and the
 	 * individual TESTS/CLOCKS mask bit pages. */
-	CreateWindowEx( 0, WC_TABCONTROL, "", WS_CHILD | WS_VISIBLE | WS_TABSTOP,
+	CreateWindowEx( 0, WC_TABCONTROL, "", WS_CHILD | WS_VISIBLE | WS_TABSTOP | TCS_OWNERDRAWFIXED,
 		10, 10, 1020, 30, hwnd, (HMENU)(INT_PTR)ID_TAB, nullptr, nullptr );
 	HWND tab = GetDlgItem( hwnd, ID_TAB );
 
@@ -1421,6 +1440,11 @@ CreateControls( HWND hwnd )
 	TabCtrl_InsertItem( tab, 3, &tie );
 	tie.pszText = (char *)"Log";
 	TabCtrl_InsertItem( tab, 4, &tie );
+	if ( !SetWindowSubclass( tab, FunctionTabProc, 1, ID_COMBO_TYPE ) )
+	{
+		MessageBox( hwnd, "Failed to initialize the tabs.", "sendgui", MB_ICONERROR );
+		return false;
+	}
 
 	const int pageTop = 50;	// Below the tab strip.
 
@@ -1583,6 +1607,10 @@ CreateControls( HWND hwnd )
 			HWND chk = MakeCheck( hwnd, ID_CHK_FUNCBIT_BASE + i, text,
 				xLabel, pageTop + 32 + i * bitRowH,
 				w, 20 );
+			if ( i == 4 )
+			{
+				EnableWindow( chk, FALSE );
+			}
 			g_page3Ctrls.push_back( chk );
 		}
 
@@ -1681,6 +1709,7 @@ CreateControls( HWND hwnd )
 	{
 		ShowWindow( g_page4Ctrls[i], SW_HIDE );
 	}
+	return true;
 }
 
 
@@ -1693,12 +1722,36 @@ WndProc( HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam )
 	switch ( msg )
 	{
 		case WM_CREATE:
-			CreateControls( hwnd );
+			g_hMain = hwnd;
+			if ( !CreateControls( hwnd ) )
+			{
+				return -1;
+			}
 			LoadDefaults();
+			UpdateFunctionTab( hwnd, ID_TAB, ID_COMBO_TYPE );
 			UpdatePathLabel();
 			return 0;
 
+		case WM_DRAWITEM:
+			if ( wParam == ID_TAB )
+			{
+				DrawFunctionTab( reinterpret_cast<DRAWITEMSTRUCT *>( lParam ), ID_COMBO_TYPE );
+				return TRUE;
+			}
+			break;
+
 		case WM_COMMAND:
+			if ( ( LOWORD( wParam ) == ID_EDIT_FUNCS || LOWORD( wParam ) == ID_EDIT_FUNCS_GENERAL )
+				&& HIWORD( wParam ) == EN_KILLFOCUS )
+			{
+				SyncBitsFromFuncs();
+				return 0;
+			}
+			if ( LOWORD( wParam ) == ID_COMBO_TYPE && HIWORD( wParam ) == CBN_SELCHANGE )
+			{
+				UpdateFunctionTab( hwnd, ID_TAB, ID_COMBO_TYPE );
+				return 0;
+			}
 			if ( HIWORD( wParam ) == EN_CHANGE )
 			{
 				static bool syncingMasks = false;
@@ -1825,6 +1878,7 @@ WndProc( HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam )
 
 				case ID_BTN_DEFAULTS:
 					LoadDefaults();
+					UpdateFunctionTab( hwnd, ID_TAB, ID_COMBO_TYPE );
 					return 0;
 
 				case ID_BTN_LAUNCH:
