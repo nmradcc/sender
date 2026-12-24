@@ -46,17 +46,24 @@ int main()
 	char logOption[] = "-P";
 	char logZero[] = "0";
 	char logNoAbort[] = "0x10";
+	char funcOption[] = "-g";
+	char funcValue[] = "0x0f";
 	char *normalArgs[] = { name };
 	char *simArgs[] = { name, simulate };
 	char *simThenLog[] = { name, simulate, logOption, logZero };
 	char *logThenSim[] = { name, logOption, logNoAbort, simulate };
+	char *funcArgs[] = { name, funcOption, funcValue };
 	Args_obj normal;
 	Args_obj sim;
 	Args_obj simFirst;
 	Args_obj simLast;
+	Args_obj funcOverride;
 	bool passed =
 		normal.get_args( 1, normalArgs ) == OK &&
 		!normal.get_simulation_mode() && normal.get_log_mask() == 0x10 &&
+		normal.get_func_mask() == 0x10 &&
+		funcOverride.get_args( 3, funcArgs ) == OK &&
+		funcOverride.get_func_mask() == 0x0f &&
 		sim.get_args( 2, simArgs ) == OK &&
 		sim.get_simulation_mode() && sim.get_log_mask() == 0x1f &&
 		simFirst.get_args( 4, simThenLog ) == OK &&
@@ -96,7 +103,7 @@ int main()
 	}
 	if ( !passed )
 	{
-		fprintf( stderr, "Simulation argument, log mask, or delay test failed\n" );
+		fprintf( stderr, "Argument defaults, overrides, simulation, or delay test failed\n" );
 		return 1;
 	}
 	return 0;

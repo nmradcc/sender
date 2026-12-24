@@ -25,8 +25,6 @@ const u_int		MIN_MCU_BAUD	= 9600;					// Min MCU baud rate.
 const u_int		MAX_MCU_BAUD	= 3000000;				// Max MCU baud rate.
 const u_int		DEF_LOG_MASK	= 1;					// Default LOG mask (1=file logging).
 
-const BYTE		DEF_FUNC_MASK	=	0x1f;				// Function Mask.
-
 /*
  * Global Args_obj instance for the sender application.
  */
@@ -75,7 +73,7 @@ Args_obj::Args_obj( void )
     m_aspect_preset		= 0;				// Sig decoder aspect preset.
     m_aspect_trigger		= 8;				// Sig decoder aspect trigger.
     m_lamp_rear			= false;			// Use forward lamp.
-    m_func_mask			= DEF_FUNC_MASK;	// Default to all on.
+    m_func_mask			= DEF_FUNC_MASK;	// Default function mask.
     m_acc_pre				= 1;				// Default accessory out preset.
 	m_extra_trg			= 0;				// Extra Ames tst trig packets.
 	snprintf( m_mcu_port, sizeof( m_mcu_port ), "%s", "COM3" );			// Default MCU COM port.
@@ -537,7 +535,7 @@ Args_obj::argscan(
 			if ( ++i < argc )
 			{
 				m_func_mask	=					static_cast<BYTE>( strtoul( argv[i], nullptr, 0 )
-				                               & DEF_FUNC_MASK );
+				                               & FUNC_MASK_MAX );
 				if ( m_func_mask == 0 )
 				{
 					fprintf( stderr,
