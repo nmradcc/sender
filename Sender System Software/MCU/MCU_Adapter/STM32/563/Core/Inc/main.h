@@ -83,12 +83,16 @@ uint32_t freq_meas_hz(uint32_t gate_ms);
 #define IO2_GPIO_Port GPIOE
 #define IN3_Pin GPIO_PIN_15
 #define IN3_GPIO_Port GPIOE
+#define BIDIR_EN_Pin GPIO_PIN_10
+#define BIDIR_EN_GPIO_Port GPIOB
 #define IO3_Pin GPIO_PIN_12
 #define IO3_GPIO_Port GPIOB
 #define REF4MHZ_Pin GPIO_PIN_13
 #define REF4MHZ_GPIO_Port GPIOD
 #define IO4_Pin GPIO_PIN_14
 #define IO4_GPIO_Port GPIOD
+#define NFAULT_Pin GPIO_PIN_5
+#define NFAULT_GPIO_Port GPIOG
 #define BR_ENABLE_Pin GPIO_PIN_6
 #define BR_ENABLE_GPIO_Port GPIOG
 #define OUT_DE_Pin GPIO_PIN_15

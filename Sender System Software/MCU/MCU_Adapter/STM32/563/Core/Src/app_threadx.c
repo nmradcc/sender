@@ -147,7 +147,17 @@ static VOID LedThreadTask(ULONG thread_input)
 
   while (1)
   {
-    BSP_LED_Toggle(LED_YELLOW);
+    BSP_LED_Toggle(LED_GREEN);
+
+    if (HAL_GPIO_ReadPin(NFAULT_GPIO_Port, NFAULT_Pin) == GPIO_PIN_RESET)
+    {
+      BSP_LED_On(LED_YELLOW);
+    }
+    else
+    {
+      BSP_LED_Off(LED_YELLOW);
+    }
+
     if (sender_app_freq_failed())
     {
       BSP_LED_Toggle(LED_RED);
