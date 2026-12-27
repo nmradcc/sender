@@ -931,6 +931,15 @@ static uint8_t dcc_read_gen_pins(void)
     return status;
 }
 
+static uint8_t dcc_read_gen2_pins(void)
+{
+    uint8_t status = 0u;
+
+    status |= (HAL_GPIO_ReadPin(HL_IN_PLACE_GPIO_Port, HL_IN_PLACE_Pin) == GPIO_PIN_RESET) ? 0x01u : 0u;
+    status |= (HAL_GPIO_ReadPin(EXT_HL_IN_GPIO_Port, EXT_HL_IN_Pin) == GPIO_PIN_SET) ? 0x02u : 0u;
+    return status;
+}
+
 void sender_engine_get_gen_in(sender_engine_t *eng, uint8_t *gen1,
                               uint8_t *gen2)
 {
@@ -940,7 +949,7 @@ void sender_engine_get_gen_in(sender_engine_t *eng, uint8_t *gen1,
     }
 
     eng->gen_in1 = dcc_read_gen_pins();
-    eng->gen_in2 = 0u;
+    eng->gen_in2 = dcc_read_gen2_pins();
 
     *gen1 = eng->gen_in1;
     *gen2 = eng->gen_in2;
@@ -969,7 +978,7 @@ void sender_engine_get_status(const sender_engine_t *eng,
     out->err_flags  = eng->err_flags;
     out->queue_depth = (uint16_t)((g_hp_commit - g_hp_head) & DCC_FIFO_MASK);
     out->gen1 = dcc_read_gen_pins();
-    out->gen2 = 0u;
+    out->gen2 = dcc_read_gen2_pins();
     out->non_idle_event_count = g_non_idle_packet_events;
     out->last_non_idle_address = g_last_non_idle_address;
 }

@@ -607,6 +607,13 @@ Dec_tst::decoder_test(
 	printf(		"External DCC booster startup selection %s.\n",
 				Args.get_external_booster() ? "enabled" : "disabled" );
 
+	BYTE gen2;
+	const char *headlight_status = Dcc_reg.get_gen2( gen2 )
+		? ( ( gen2 & GEN2_HL_IN_PLACE_BIT ) ? "enabled" : "disabled" )
+		: "unavailable";
+	STATPRINT( "External headlight input %s.", headlight_status );
+	printf( "External headlight input %s.\n", headlight_status );
+
 	STATPRINT(  "Beginning booster warm up." );
 	printf(		"Beginning booster warm up.\n" );
 	STATPRINT( "sending 2 fail safe operation sequences." );
