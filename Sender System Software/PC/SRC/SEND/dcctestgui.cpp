@@ -5,7 +5,8 @@
  *
  * Lets the user view/modify the test masks (TESTS, CLOCKS, FUNCS) and the
  * boolean option flags normally hand-edited in SEND.CFG, then load/save the
- * file without needing to remember the key names or bit layouts.
+ * file without needing to remember the key names or bit layouts. The Results
+ * tab displays a selected summary file.
  *
  *****************************************************************************/
 
@@ -90,7 +91,11 @@ enum
 	ID_CHK_LOGBIT_BASE,
 	ID_BTN_LOGBITS_ALL = ID_CHK_LOGBIT_BASE + 5,
 	ID_BTN_LOGBITS_NONE,
-	ID_BTN_LOGBITS_DEFAULT
+	ID_BTN_LOGBITS_DEFAULT,
+
+	ID_BTN_SUMMARY_LOAD,
+	ID_STATIC_SUMMARY_PATH,
+	ID_EDIT_SUMMARY
 };
 
 /* Number of individual TESTS mask bit checkboxes. */
@@ -203,6 +208,8 @@ static const char *g_logBitLabels[LOGBIT_COUNT] =
  *-------------------------------------------------------------------------*/
 static HWND	g_hMain;
 static char	g_cfgPath[MAX_PATH] = "";
+static std::string g_summaryPath;
+static std::string g_summaryCfgPath;
 static HANDLE	g_mcuTestProcess = nullptr;
 static HANDLE	g_mcuTestOutputRead = nullptr;
 static std::string	g_mcuTestOutput;
@@ -946,12 +953,123 @@ SaveCfgFile( const char *path )
 	return true;
 }
 
+static std::string
+DefaultSummaryPath( const char *cfgPath )
+{
+	std::string path( cfgPath );
+	size_t slash = path.find_last_of( "\\/" );
+	size_t nameStart = slash == std::string::npos ? 0 : slash + 1;
+	size_t dot = path.find_last_of( '.' );
+	if ( dot == std::string::npos || dot < nameStart )
+	{
+		dot = path.size();
+	}
+	std::string name = path.substr( nameStart, dot - nameStart );
+	/* Match the sender's default log/summary base name. */
+	if ( name.size() >= 4 && _stricmp( name.c_str() + name.size() - 4, "SEND" ) == 0 )
+	{
+		name.erase( name.size() - 4 );
+	}
+	if ( name.empty() )
+	{
+		name = "SEND";
+	}
+	return path.substr( 0, nameStart ) + name + ".SUM";
+}
+
+static void
+UpdateSummaryPathLabel( void )
+{
+	std::string text = "Summary file: ";
+	text += g_summaryPath.empty() ? "(none - load or save a configuration)" : g_summaryPath;
+	SetDlgItemText( g_hMain, ID_STATIC_SUMMARY_PATH, text.c_str() );
+}
+
 static void
 UpdatePathLabel( void )
 {
 	std::string text = "Cfg file: ";
 	text += ( g_cfgPath[0] != '\0' ) ? g_cfgPath : "(none - use Load or Save As)";
 	SetDlgItemText( g_hMain, ID_STATIC_PATH, text.c_str() );
+
+	if ( g_summaryCfgPath != g_cfgPath )
+	{
+		g_summaryCfgPath = g_cfgPath;
+		g_summaryPath = g_summaryCfgPath.empty() ? "" : DefaultSummaryPath( g_cfgPath );
+		SetDlgItemText( g_hMain, ID_EDIT_SUMMARY, "" );
+	}
+	UpdateSummaryPathLabel();
+}
+
+static bool
+BrowseSummary( char *outPath, DWORD outSize )
+{
+	OPENFILENAME ofn;
+	char file[MAX_PATH] = "";
+	if ( g_summaryPath.size() >= sizeof( file ) )
+	{
+		MessageBox( g_hMain, "The summary file path is too long.",
+			"sendgui", MB_ICONERROR );
+		return false;
+	}
+	snprintf( file, sizeof( file ), "%s", g_summaryPath.c_str() );
+	ZeroMemory( &ofn, sizeof( ofn ) );
+	ofn.lStructSize = sizeof( ofn );
+	ofn.hwndOwner = g_hMain;
+	ofn.lpstrFilter = "Summary Files (*.sum)\0*.sum\0All Files\0*.*\0";
+	ofn.lpstrFile = file;
+	ofn.nMaxFile = sizeof( file );
+	ofn.lpstrDefExt = "sum";
+	ofn.Flags = OFN_PATHMUSTEXIST | OFN_FILEMUSTEXIST;
+	if ( GetOpenFileName( &ofn ) )
+	{
+		snprintf( outPath, outSize, "%s", file );
+		return true;
+	}
+	if ( CommDlgExtendedError() != 0 )
+	{
+		MessageBox( g_hMain, "Failed to open the summary file dialog.",
+			"sendgui", MB_ICONERROR );
+	}
+	return false;
+}
+
+static bool
+LoadSummaryFile( const char *path )
+{
+	FILE *fp = fopen( path, "rb" );
+	if ( fp == nullptr )
+	{
+		return false;
+	}
+	std::string text;
+	char buf[4096];
+	char previous = '\0';
+	size_t count;
+	while ( ( count = fread( buf, 1, sizeof( buf ), fp ) ) != 0 )
+	{
+		for ( size_t i = 0; i < count; ++i )
+		{
+			if ( buf[i] == '\n' && previous != '\r' )
+			{
+				text += '\r';
+			}
+			text += buf[i];
+			previous = buf[i];
+		}
+	}
+	bool valid = !ferror( fp ) && text.find( '\0' ) == std::string::npos;
+	if ( fclose( fp ) != 0 )
+	{
+		valid = false;
+	}
+	if ( !valid || !SetDlgItemText( g_hMain, ID_EDIT_SUMMARY, text.c_str() ) )
+	{
+		return false;
+	}
+	g_summaryPath = path;
+	UpdateSummaryPathLabel();
+	return true;
 }
 
 static bool
@@ -1440,6 +1558,8 @@ CreateControls( HWND hwnd )
 	TabCtrl_InsertItem( tab, 3, &tie );
 	tie.pszText = (char *)"Log";
 	TabCtrl_InsertItem( tab, 4, &tie );
+	tie.pszText = (char *)"Results";
+	TabCtrl_InsertItem( tab, 5, &tie );
 	if ( !SetWindowSubclass( tab, FunctionTabProc, 1, ID_COMBO_TYPE ) )
 	{
 		MessageBox( hwnd, "Failed to initialize the tabs.", "sendgui", MB_ICONERROR );
@@ -1670,7 +1790,7 @@ CreateControls( HWND hwnd )
 		}
 	}
 
-	/* Bottom: buttons + path label (shared, always visible). */
+	/* Bottom: configuration buttons and path; Results uses its own controls. */
 	const int btnW = 110;
 	int yLaunch = pageTop + 32 + ((CLOCKBIT_COUNT + 1) / 2) * 24 + 10;
 	g_page0Ctrls.push_back(
@@ -1691,6 +1811,16 @@ CreateControls( HWND hwnd )
 		20, yBtn + 30, 1020, 20, hwnd, (HMENU)(INT_PTR)ID_STATIC_PATH, nullptr, nullptr );
 	CreateWindowEx( 0, "STATIC", "MCU test: Not run", WS_CHILD | WS_VISIBLE | SS_NOPREFIX,
 		20, yBtn + 52, 1020, 20, hwnd, (HMENU)(INT_PTR)ID_STATIC_MCU_STATUS, nullptr, nullptr );
+
+	CreateWindowEx( WS_EX_CLIENTEDGE, "EDIT", "",
+		WS_CHILD | WS_TABSTOP | WS_VSCROLL | WS_HSCROLL | ES_MULTILINE |
+		ES_AUTOVSCROLL | ES_AUTOHSCROLL | ES_READONLY,
+		20, pageTop, 1000, yLaunch - pageTop - 10,
+		hwnd, (HMENU)(INT_PTR)ID_EDIT_SUMMARY, nullptr, nullptr );
+	HWND summaryLoad = MakeButton( hwnd, ID_BTN_SUMMARY_LOAD, "Load...", 20, yBtn, btnW, 26 );
+	ShowWindow( summaryLoad, SW_HIDE );
+	CreateWindowEx( 0, "STATIC", "", WS_CHILD | SS_PATHELLIPSIS | SS_NOPREFIX,
+		20, yBtn + 30, 1020, 20, hwnd, (HMENU)(INT_PTR)ID_STATIC_SUMMARY_PATH, nullptr, nullptr );
 
 	/* Start on the General page. */
 	for ( size_t i = 0; i < g_page1Ctrls.size(); i++ )
@@ -1797,6 +1927,17 @@ WndProc( HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam )
 
 			switch ( LOWORD( wParam ) )
 			{
+				case ID_BTN_SUMMARY_LOAD:
+				{
+					char path[MAX_PATH];
+					if ( BrowseSummary( path, sizeof( path ) ) && !LoadSummaryFile( path ) )
+					{
+						MessageBox( hwnd, "Failed to read or display the summary file.",
+							"sendgui", MB_ICONERROR );
+					}
+					return 0;
+				}
+
 				case ID_BTN_LOAD:
 				{
 					char path[MAX_PATH];
@@ -2050,6 +2191,14 @@ WndProc( HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam )
 				{
 					ShowWindow( g_page4Ctrls[i], sel == 4 ? SW_SHOW : SW_HIDE );
 				}
+				ShowWindow( GetDlgItem( hwnd, ID_EDIT_SUMMARY ), sel == 5 ? SW_SHOW : SW_HIDE );
+				ShowWindow( GetDlgItem( hwnd, ID_BTN_SUMMARY_LOAD ), sel == 5 ? SW_SHOW : SW_HIDE );
+				ShowWindow( GetDlgItem( hwnd, ID_STATIC_SUMMARY_PATH ), sel == 5 ? SW_SHOW : SW_HIDE );
+				ShowWindow( GetDlgItem( hwnd, ID_BTN_LOAD ), sel == 5 ? SW_HIDE : SW_SHOW );
+				ShowWindow( GetDlgItem( hwnd, ID_BTN_SAVE ), sel == 5 ? SW_HIDE : SW_SHOW );
+				ShowWindow( GetDlgItem( hwnd, ID_BTN_SAVEAS ), sel == 5 ? SW_HIDE : SW_SHOW );
+				ShowWindow( GetDlgItem( hwnd, ID_STATIC_PATH ), sel == 5 ? SW_HIDE : SW_SHOW );
+				ShowWindow( GetDlgItem( hwnd, ID_STATIC_MCU_STATUS ), sel == 5 ? SW_HIDE : SW_SHOW );
 
 				/* Force a repaint so no stale label/checkbox text lingers
 				 * from the previously visible page. */
