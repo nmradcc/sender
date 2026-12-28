@@ -167,6 +167,7 @@ class Send_reg
 		{
 			putchar( ( gen & mask ) ? '1' : '0' );
 		}
+		putchar( '\n' );
 	}
 
   protected:

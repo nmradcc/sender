@@ -1273,7 +1273,6 @@ Key_val			init_key )					// Initial key value.
                			(key_val == KEY_DCC) ? "" : " Stretched" );
 			}
 			Dcc_reg.gen_print();
-			putchar( '\n' );
 			gen_after_pending	=	( key_val == KEY_DCC );
 			break;
 
@@ -1320,7 +1319,6 @@ Key_val			init_key )					// Initial key value.
                     	printf( "Setting accessory output to %d, GEN ", speed );
                     }
 					Dcc_reg.gen_print();
-					putchar( '\n' );
                 }
 			}
 			else
@@ -1338,7 +1336,6 @@ Key_val			init_key )					// Initial key value.
 					speed	=	SP_E_STOP;
 					printf( "Setting Emergency Stop, GEN " );
 					Dcc_reg.gen_print();
-					putchar( '\n' );
 				}
 				else
 				{
@@ -1361,7 +1358,6 @@ Key_val			init_key )					// Initial key value.
 					speed	=	SP_E_STOP_I;
 					printf( "Setting Emergency Stop I, GEN " );
 					Dcc_reg.gen_print();
-					putchar( '\n' );
 				}
 				else
 				{
@@ -1386,14 +1382,12 @@ Key_val			init_key )					// Initial key value.
 					printf( "Setting direction <%s>, GEN ",
 						fw ?  "FORWARD" : "BACK" );
 					Dcc_reg.gen_print();
-					putchar( '\n' );
 				}
 				else if ( Args.get_decoder_type() == DEC_FUNC )
 				{
 					printf( "Setting function output <%s>, GEN ",
 						fw ?  "ON" : "OFF" );
 					Dcc_reg.gen_print();
-					putchar( '\n' );
 				}
             	else if ( Args.get_decoder_type() == DEC_SIG )
                 {
@@ -1405,7 +1399,6 @@ Key_val			init_key )					// Initial key value.
 					printf( "Setting accessory output <%s>, GEN ",
 						fw ?  "ON" : "OFF" );
 					Dcc_reg.gen_print();
-					putchar( '\n' );
 				}
 			}
 			else
@@ -1583,7 +1576,6 @@ Key_val			init_key )					// Initial key value.
 						gen_after_pending	=	false;
 						printf( "After SEND_DCC pkt, GEN " );
 						Dcc_reg.gen_print();
-						putchar( '\n' );
 					}
 					break;
 
