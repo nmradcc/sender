@@ -936,7 +936,7 @@ static uint8_t dcc_read_gen2_pins(void)
     uint8_t status = 0u;
 
     status |= (HAL_GPIO_ReadPin(HL_IN_PLACE_GPIO_Port, HL_IN_PLACE_Pin) == GPIO_PIN_RESET) ? 0x01u : 0u;
-    status |= (HAL_GPIO_ReadPin(EXT_HL_IN_GPIO_Port, EXT_HL_IN_Pin) == GPIO_PIN_SET) ? 0x02u : 0u;
+    status |= (HAL_GPIO_ReadPin(EXT_HL_IN_GPIO_Port, EXT_HL_IN_Pin) == GPIO_PIN_RESET) ? 0x02u : 0u;
     return status;
 }
 
