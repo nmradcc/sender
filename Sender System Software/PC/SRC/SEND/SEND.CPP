@@ -19,6 +19,7 @@
 #include <conio.h>
 #include <string.h>
 #include <stdlib.h>
+#include <errno.h>
 #include <memory>
 
 #define CMD_MSG		( printf( "Command mode (h for help, q to quit) >>" ) )
@@ -678,6 +679,23 @@ get_log_file(
 				buf[ MAXLINE - 1 ] = '\0';
 			}
 			printf( "Using log and statistics base name <%s>\n", buf );
+		}
+	}
+
+	// Unattended runs start fresh instead of appending to earlier results.
+	if ( Args.get_non_interactive() )
+	{
+		const char *const	old_exts[] = { "log", "sum" };
+
+		for ( const char *ext : old_exts )
+		{
+			snprintf( fname, sizeof( fname ), "%s.%s", buf, ext );
+			if ( remove( fname ) != 0 && errno != ENOENT )
+			{
+				ERRPRINT( my_name, LOG_CRIT,
+					"Old file <%s> could not be deleted", fname );
+				exit_send( 1 );
+			}
 		}
 	}
 

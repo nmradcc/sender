@@ -461,16 +461,21 @@ void
 Dec_tst::fsoc_send( const char *msg )
 {
 	Dcc_reg.send_pkt( fsoc, "Send fsoc reset sequence." );
-//	std::this_thread::sleep_for(std::chrono::seconds(1));
+	std::this_thread::sleep_for(std::chrono::milliseconds(300));
 	
 	dcc_bits.clr_in();
 	dcc_bits.put_0s(1);	// Make sure a 0 is ahead of the preamble.
-//	dcc_bits.put_cmd_pkt_28( decoder_address,
-//							!Args.get_lamp_rear(), 0, BEST_PRE );
+	dcc_bits.put_cmd_pkt_28( decoder_address,
+							 true, 1, BEST_PRE );
+	dcc_bits.done();
+	Dcc_reg.send_pkt( dcc_bits, "Send fsoc fwd Spd 1" );
+
+	dcc_bits.clr_in();
+	dcc_bits.put_0s(1);	// Make sure a 0 is ahead of the preamble.
 	dcc_bits.put_cmd_pkt_28( decoder_address,
 							 true, 0, BEST_PRE );
 	dcc_bits.done();
-	Dcc_reg.send_pkt( dcc_bits, "Send fsoc fwd Spd 0" );
+	Dcc_reg.send_pkt( dcc_bits, msg );
 }
 
 
