@@ -111,7 +111,8 @@ class Send_reg
 
 	/* Packet sending routines */
 	void	clr_err_cnt( void ) { err_cnt = 0; }
-	Rslt_t	start_clk( void );
+	Rslt_t	start_clk( void )		{ return ( launch_clk( false ) ); }
+	Rslt_t	soft_start_clk( void )	{ return ( launch_clk( true ) ); }
 	Rslt_t	stop_clk( void );
 	Rslt_t	send_rst( void )
 	{ return ( send_pkt(rst_bytes,PKT_SIZE,"Reset") ); }
@@ -171,6 +172,8 @@ class Send_reg
 	}
 
   protected:
+
+	Rslt_t	launch_clk( bool soft );
 	
 	/* Data section */
 	
