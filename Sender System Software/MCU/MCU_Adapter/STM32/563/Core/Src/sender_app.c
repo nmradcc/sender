@@ -132,17 +132,22 @@ static void sender_app_handle_request(const sender_request_t* req,
         case SHP_CMD_START_CLK:
         case SHP_CMD_SOFT_START_CLK:
         {
-            /* Optional 1-byte fill mode: 0 = idle packets, 1 = "1"s, 2 = "0"s. */
-            if (req->payload_len > 1 ||
-                (req->payload_len == 1 && req->payload[0] > 2u))
+            /*
+             * Optional 1-byte fill mode: 0 = idle packets, 1 = "1"s, 2 = "0"s,
+             * optionally ORed with SHP_START_BRIDGE_OFF.
+             */
+            uint8_t arg = (req->payload_len == 0) ? 0u : req->payload[0];
+            uint8_t fill_mode = (uint8_t)(arg & ~SHP_START_BRIDGE_OFF);
+            bool bridge_enable = (arg & SHP_START_BRIDGE_OFF) == 0u;
+
+            if (req->payload_len > 1 || fill_mode > 2u)
             {
                 rsp->status = SHP_STATUS_BAD_LENGTH;
                 break;
             }
-            uint8_t fill_mode = (req->payload_len == 0) ? 0u : req->payload[0];
             rsp->status = (req->cmd == SHP_CMD_SOFT_START_CLK)
-                ? sender_engine_soft_start(&g_engine, fill_mode)
-                : sender_engine_start(&g_engine, fill_mode);
+                ? sender_engine_soft_start(&g_engine, fill_mode, bridge_enable)
+                : sender_engine_start(&g_engine, fill_mode, bridge_enable);
             break;
         }
 

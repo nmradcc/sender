@@ -157,7 +157,7 @@ int main(int argc, char *argv[])
           dev.set_timing(200, 100, 116));
 
     /* 5. START_CLK --------------------------------------------------------- */
-    check("5. START_CLK", dev.start_clock());
+    check("5. START_CLK", dev.start_clock(SENDER_FILL_IDLE, false));
 
     /* 6. SEND_BYTES -------------------------------------------------------- */
     check("6. SEND_BYTES (4 x 0xFF)", dev.send_bytes(4, 0xFF, "smoke"));
