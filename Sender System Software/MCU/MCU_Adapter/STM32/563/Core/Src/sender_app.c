@@ -51,6 +51,7 @@ static void sender_app_handle_request(const sender_request_t* req,
         req->cmd != SHP_CMD_RESET_STATS &&
         req->cmd != SHP_CMD_SET_TIMING &&
         req->cmd != SHP_CMD_START_CLK &&
+        req->cmd != SHP_CMD_SOFT_START_CLK &&
         req->cmd != SHP_CMD_STOP_CLK &&
         req->cmd != SHP_CMD_SET_SCOPE &&
         req->cmd != SHP_CMD_SEND_BYTES &&
@@ -129,6 +130,8 @@ static void sender_app_handle_request(const sender_request_t* req,
             break;
 
         case SHP_CMD_START_CLK:
+        case SHP_CMD_SOFT_START_CLK:
+        {
             /* Optional 1-byte fill mode: 0 = idle packets, 1 = "1"s, 2 = "0"s. */
             if (req->payload_len > 1 ||
                 (req->payload_len == 1 && req->payload[0] > 2u))
@@ -136,9 +139,12 @@ static void sender_app_handle_request(const sender_request_t* req,
                 rsp->status = SHP_STATUS_BAD_LENGTH;
                 break;
             }
-            rsp->status = sender_engine_start(
-                &g_engine, (req->payload_len == 0) ? 0u : req->payload[0]);
+            uint8_t fill_mode = (req->payload_len == 0) ? 0u : req->payload[0];
+            rsp->status = (req->cmd == SHP_CMD_SOFT_START_CLK)
+                ? sender_engine_soft_start(&g_engine, fill_mode)
+                : sender_engine_start(&g_engine, fill_mode);
             break;
+        }
 
         case SHP_CMD_STOP_CLK:
             rsp->status = sender_engine_stop(&g_engine);

@@ -635,6 +635,12 @@ uint8_t sender_engine_start(sender_engine_t *eng, uint8_t fill_mode)
     return SHP_STATUS_OK;
 }
 
+uint8_t sender_engine_soft_start(sender_engine_t *eng, uint8_t fill_mode)
+{
+    /* TODO: implement the soft start; this is currently a normal start. */
+    return sender_engine_start(eng, fill_mode);
+}
+
 uint8_t sender_engine_stop(sender_engine_t *eng)
 {
     if (eng == 0)

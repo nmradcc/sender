@@ -16,6 +16,7 @@ static const char *shp_cmd_name(uint8_t cmd)
     case SHP_CMD_COMMIT_RAW_BYTES: return "COMMIT_RAW_BYTES";
     case SHP_CMD_COMMIT_RAW_STRETCHED_BYTE: return "COMMIT_RAW_STRETCHED_BYTE";
     case SHP_CMD_COMMIT_RAW_TIMED_BITS: return "COMMIT_RAW_TIMED_BITS";
+    case SHP_CMD_SOFT_START_CLK: return "SOFT_START_CLK";
     case SHP_CMD_SET_SCOPE: return "SET_SCOPE";
     case SHP_CMD_SET_OUT_EN: return "SET_OUT_EN";
     case SHP_CMD_GET_STATUS: return "GET_STATUS";
@@ -266,6 +267,15 @@ bool Sender_hw_mcu_usb::start_clock(Sender_fill_mode fill)
     std::vector<uint8_t> out;
     uint8_t status = SHP_STATUS_INTERNAL_ERROR;
     return send_command_wait_response(SHP_CMD_START_CLK, &payload, 1, out, status);
+}
+
+bool Sender_hw_mcu_usb::soft_start_clock(Sender_fill_mode fill)
+{
+    uint8_t payload = static_cast<uint8_t>(fill);
+    std::vector<uint8_t> out;
+    uint8_t status = SHP_STATUS_INTERNAL_ERROR;
+    return send_command_wait_response(SHP_CMD_SOFT_START_CLK, &payload, 1, out,
+                                      status);
 }
 
 bool Sender_hw_mcu_usb::stop_clock()
