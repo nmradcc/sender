@@ -118,7 +118,6 @@ static void		reset_mcu_before_abort();
 static bool		hw_is_running();
 static Rslt_t	hw_set_clk( u_short clk0t, u_short clk0h, u_short clk1t );
 static Rslt_t	hw_start_clk( Sender_fill_mode fill = SENDER_FILL_IDLE );
-static Rslt_t	hw_soft_start_clk( Sender_fill_mode fill = SENDER_FILL_IDLE );
 static Rslt_t	hw_stop_clk();
 static void		hw_set_scope( bool on );
 static Rslt_t	hw_send_bytes( u_int count, BYTE val, const char *info );
@@ -281,23 +280,6 @@ hw_start_clk( Sender_fill_mode fill )
 	}
 
 	if ( Lhw_if->start_clock( fill ) )
-	{
-		Lhw_running = true;
-		return ( OK );
-	}
-
-	return ( FAIL );
-}
-
-static Rslt_t
-hw_soft_start_clk( Sender_fill_mode fill )
-{
-	if ( Lhw_if == nullptr )
-	{
-		return ( FAIL );
-	}
-
-	if ( Lhw_if->soft_start_clock( fill ) )
 	{
 		Lhw_running = true;
 		return ( OK );

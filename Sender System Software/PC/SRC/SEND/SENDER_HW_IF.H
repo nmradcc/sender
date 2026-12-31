@@ -52,7 +52,6 @@ class Sender_hw_if
                             uint16_t clk1t_us) = 0;
     virtual bool start_clock(Sender_fill_mode fill = SENDER_FILL_IDLE,
                              bool bridge_enable = true) = 0;
-    virtual bool soft_start_clock(Sender_fill_mode fill = SENDER_FILL_IDLE) = 0;
     virtual bool stop_clock() = 0;
     virtual bool set_scope(bool on) = 0;
 
