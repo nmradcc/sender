@@ -461,14 +461,27 @@ void
 Dec_tst::fsoc_send( const char *msg )
 {
 	Dcc_reg.send_pkt( fsoc, "Send fsoc reset sequence." );
-	std::this_thread::sleep_for(std::chrono::milliseconds(300));
-	
+	std::this_thread::sleep_for(std::chrono::milliseconds(200));
+
+	// start BLI required
 	dcc_bits.clr_in();
 	dcc_bits.put_0s(1);	// Make sure a 0 is ahead of the preamble.
 	dcc_bits.put_cmd_pkt_28( decoder_address,
 							 true, 1, BEST_PRE );
 	dcc_bits.done();
 	Dcc_reg.send_pkt( dcc_bits, "Send fsoc fwd Spd 1" );
+
+	/*
+	*	Set decoder to trigger speed, forward, lamp off or
+	*	set accessory decoder to the normal position.
+	*/
+	dcc_bits.clr_in();
+	dcc_bits.put_0s(1);	// Make sure a 0 is ahead of the preamble.
+	put_trigger_pkt( dcc_bits, decoder_address, BEST_PRE );
+	dcc_bits.done();
+
+	Dcc_reg.send_pkt(	dcc_bits,"Send fsoc trigger packet");
+	// end BLI required
 
 	dcc_bits.clr_in();
 	dcc_bits.put_0s(1);	// Make sure a 0 is ahead of the preamble.
@@ -601,12 +614,6 @@ Dec_tst::decoder_test(
  //   	STATPRINT(	"   Added packet acceptance test with 0 idles."   );
  //       printf(     "   Added packet acceptance test with 0 idles.\n" );
     }
-	Dcc_reg.set_clk( DECODER_0T_NOM, DECODER_0H_NOM, DECODER_1T_NOM );
-	if ( !Dcc_reg.get_running() )
-	{
-		Dcc_reg.start_clk();
-	}
-
 	STATPRINT(	"External DCC booster startup selection %s.",
 				Args.get_external_booster() ? "enabled" : "disabled" );
 	printf(		"External DCC booster startup selection %s.\n",
@@ -622,6 +629,12 @@ Dec_tst::decoder_test(
 	STATPRINT(  "Beginning booster warm up." );
 	printf(		"Beginning booster warm up.\n" );
 	STATPRINT( "sending 2 fail safe operation sequences." );
+
+	Dcc_reg.set_clk( DECODER_0T_NOM, DECODER_0H_NOM, DECODER_1T_NOM );
+	if ( !Dcc_reg.get_running() )
+	{
+		Dcc_reg.start_clk();
+	}
 
 	fsoc_send( "Start up 1");
 	Dcc_reg.delay( FSOC_DELAY * std::chrono::seconds( 1 ) );
