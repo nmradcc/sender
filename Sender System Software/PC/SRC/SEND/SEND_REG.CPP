@@ -308,7 +308,7 @@ Send_reg::set_clk(
 /*
  *	NAME
  *
- *		launch_clk()						-	 Start hardware clock.
+ *		start_clk()							-	 Start hardware clock.
  *
  *	RETURN VALUE
  *
@@ -317,18 +317,16 @@ Send_reg::set_clk(
  *
  *	DESCRIPTION
  *
- *		launch_clk() implements start_clk() and soft_start_clk().  It
- *		starts the hardware sender clock in a glitch free way which
- *		guarantees that the first hardware clock pulse will be full
- *		width.  'soft' requests the MCU's soft start.
+ *		start_clk() starts the hardware sender clock.  It does this
+ *		in a glitch free way which guarantees that the first hardware
+ *		clock pulse will be full width.
  */
 /*--------------------------------------------------------------------------*/
 
 Rslt_t
-Send_reg::launch_clk( bool soft )
+Send_reg::start_clk( void )
 {
-	const char		*my_name = soft ? "Send_reg::soft_start_clk"
-								: "Send_reg::start_clk";
+	const char		*my_name = "Send_reg::start_clk";
 
 	clr_err_cnt();							// Restart error counter.
 
@@ -362,10 +360,10 @@ Send_reg::launch_clk( bool soft )
 		DBGLOG( "%s() Clock started.", my_name );
 	}
 
-	if ( !( soft ? m_hw_if->soft_start_clock() : m_hw_if->start_clock() ) )
+	if ( !m_hw_if->start_clock() )
 	{
 		ERRPRINT( my_name, LOG_ERR,
-			"%s() FAILED", soft ? "soft_start_clock" : "start_clock" );
+			"start_clock() FAILED" );
 		return ( FAIL );
 	}
 

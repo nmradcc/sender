@@ -31,7 +31,6 @@ enum shp_cmd
     SHP_CMD_SET_TIMING = 0x02,
     SHP_CMD_START_CLK = 0x03,
     SHP_CMD_STOP_CLK = 0x04,
-    SHP_CMD_SOFT_START_CLK = 0x05,
     SHP_CMD_SET_SCOPE = 0x06,
 
     SHP_CMD_SEND_BYTES = 0x10,
@@ -77,7 +76,7 @@ enum shp_status
     SHP_STATUS_INTERNAL_ERROR = 6
 };
 
-/* START_CLK / SOFT_START_CLK payload flag: leave BR_ENABLE low (self tests). */
+/* START_CLK payload flag: leave BR_ENABLE low (self tests). */
 #define SHP_START_BRIDGE_OFF 0x80u
 
 #define SHP_PACKET_CHUNK_MAX 26u

@@ -22,7 +22,6 @@ class Sender_hw_mcu_usb : public Sender_hw_if
                             uint16_t clk1t_us);
     virtual bool start_clock(Sender_fill_mode fill = SENDER_FILL_IDLE,
                              bool bridge_enable = true);
-    virtual bool soft_start_clock(Sender_fill_mode fill = SENDER_FILL_IDLE);
     virtual bool stop_clock();
     virtual bool set_scope(bool on);
 

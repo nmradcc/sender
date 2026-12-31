@@ -90,6 +90,15 @@ extern TIM_HandleTypeDef htim5;
 /* Shortest half-period (us) accepted by set_timing. */
 #define DCC_MIN_HP_US       20u
 
+/*
+ * Bridge soft start: PWM BR_ENABLE with a rising duty cycle so the decoder
+ * charges gradually.  Pulses are only issued while DCCOUTD is low: the board
+ * gates PHASE with BR_ENABLE, so a pulse cannot be cut off while it is high.
+ */
+#define DCC_SOFT_START_MS   2000u
+#define DCC_SOFT_MIN_ON_US  2u
+#define DCC_SOFT_GUARD_US   5u          /* minimum off time ending a half */
+
 /* Idle packet: 14 preamble 1s, 0, FF, 0, 00, 0, FF, end 1 = 42 bits. */
 #define DCC_IDLE_PKT_BITS   42u
 
@@ -102,6 +111,8 @@ static volatile uint16_t g_cfg_clk1t_us = 116u;
 enum { FILL_IDLE = 0, FILL_ONES = 1, FILL_ZEROS = 2 };
 static volatile uint8_t g_fill_mode = FILL_IDLE;	/* filler when the FIFO is empty */
 static bool g_bridge_enable = true;     /* false: keep BR_ENABLE low while running */
+static volatile bool g_ramp_active;     /* soft start in progress */
+static uint32_t g_ramp_elapsed_us;
 static bool g_idle_active;              /* true while idling, false while sending queued data */
 static uint8_t g_idle_bit;              /* bit index within the idle packet */
 static uint8_t g_idle_half;             /* 0 = first half-period of the bit */
@@ -373,14 +384,76 @@ static void dcc_bridge_apply(void)
                       g_bridge_enable ? GPIO_PIN_SET : GPIO_PIN_RESET);
 }
 
-static void dcc_hw_start(void)
+static void dcc_ramp_cancel(void)
+{
+    __HAL_TIM_DISABLE_IT(&htim5, TIM_IT_CC2);
+    __HAL_TIM_CLEAR_FLAG(&htim5, TIM_FLAG_CC2);
+    g_ramp_active = false;
+}
+
+static void dcc_ramp_arm(void)
+{
+    dcc_ramp_cancel();
+    HAL_GPIO_WritePin(BR_ENABLE_GPIO_Port, BR_ENABLE_Pin, GPIO_PIN_RESET);
+    g_ramp_elapsed_us = 0u;
+    g_ramp_active = true;
+}
+
+/* Called from the ISR at the start of each half-period, hp us long. */
+static void dcc_ramp_step(uint16_t hp)
+{
+    uint32_t on_us;
+    uint32_t primask;
+
+    g_ramp_elapsed_us += hp;
+    if (g_ramp_elapsed_us >= DCC_SOFT_START_MS * 1000u)
+    {
+        dcc_ramp_cancel();
+        dcc_bridge_apply();
+        return;
+    }
+    if (HAL_GPIO_ReadPin(DCC_GPIO_PORT, DCC_GPIO_PIN) != GPIO_PIN_RESET ||
+        hp <= DCC_SOFT_MIN_ON_US + DCC_SOFT_GUARD_US)
+    {
+        return;
+    }
+
+    on_us = ((uint32_t)hp * (g_ramp_elapsed_us / 1000u)) / DCC_SOFT_START_MS;
+    if (on_us < DCC_SOFT_MIN_ON_US)
+    {
+        on_us = DCC_SOFT_MIN_ON_US;
+    }
+    if (on_us > (uint32_t)hp - DCC_SOFT_GUARD_US)
+    {
+        on_us = (uint32_t)hp - DCC_SOFT_GUARD_US;
+    }
+
+    /* A preemption here could put the compare in the past and leave BR on. */
+    primask = __get_PRIMASK();
+    __disable_irq();
+    HAL_GPIO_WritePin(BR_ENABLE_GPIO_Port, BR_ENABLE_Pin, GPIO_PIN_SET);
+    __HAL_TIM_CLEAR_FLAG(&htim5, TIM_FLAG_CC2);
+    __HAL_TIM_SET_COMPARE(&htim5, TIM_CHANNEL_2,
+                          __HAL_TIM_GET_COUNTER(&htim5) + on_us);
+    __HAL_TIM_ENABLE_IT(&htim5, TIM_IT_CC2);
+    __set_PRIMASK(primask);
+}
+
+static void dcc_hw_start(bool soft)
 {
     /* OC toggle state survives a stop; reset it so the first match goes high. */
     MODIFY_REG(TIM5->CCMR1, TIM_CCMR1_OC1M, TIM_OCMODE_FORCED_INACTIVE);
     MODIFY_REG(TIM5->CCMR1, TIM_CCMR1_OC1M, TIM_OCMODE_TOGGLE);
 
-    /* Set BR_ENABLE before starting DCC output */
-    dcc_bridge_apply();
+    /* Set up BR_ENABLE before starting DCC output */
+    if (soft && g_bridge_enable)
+    {
+        dcc_ramp_arm();
+    }
+    else
+    {
+        dcc_bridge_apply();
+    }
 
     /* Ensure PA0 is back on TIM5_CH1 even after a prior STOP set it as GPIO. */
     HAL_TIM_MspPostInit(&htim5);
@@ -402,6 +475,7 @@ static void dcc_hw_stop(void)
 
     __HAL_TIM_DISABLE_IT(&htim5, TIM_IT_CC1);
     HAL_NVIC_DisableIRQ(DCC_TIM_IRQn);
+    dcc_ramp_cancel();
     HAL_TIM_OC_Stop(&htim5, TIM_CHANNEL_1);
 
     /* Reconfigure PA0 as GPIO and drive it low */
@@ -428,6 +502,16 @@ void sender_engine_tim_irq_handler(void)
     uint8_t trigger_address;
     uint8_t trigger_action;
     bool pop;
+    bool queued;
+
+    /* End of a soft start pulse. */
+    if (__HAL_TIM_GET_FLAG(&htim5, TIM_FLAG_CC2) != 0 &&
+        __HAL_TIM_GET_IT_SOURCE(&htim5, TIM_IT_CC2) != RESET)
+    {
+        HAL_GPIO_WritePin(BR_ENABLE_GPIO_Port, BR_ENABLE_Pin, GPIO_PIN_RESET);
+        __HAL_TIM_DISABLE_IT(&htim5, TIM_IT_CC2);
+        __HAL_TIM_CLEAR_FLAG(&htim5, TIM_FLAG_CC2);
+    }
 
     if (__HAL_TIM_GET_FLAG(&htim5, TIM_FLAG_CC1) == 0)
     {
@@ -443,14 +527,16 @@ void sender_engine_tim_irq_handler(void)
      *  - When empty, back-to-back idle packets are generated.
      *  - Queued data that arrives during an idle packet waits until that
      *    idle packet is complete (idle bit 0, first half-period).
+     *  - Queued data is held during a soft start; the decoder isn't powered.
      */
+    queued = !g_ramp_active && (head != g_hp_commit);
     if (g_fill_mode != FILL_IDLE)
     {
-        pop = (head != g_hp_commit);
+        pop = queued;
     }
     else if (!g_idle_active)
     {
-        pop = (head != g_hp_commit);
+        pop = queued;
         if (!pop)
         {
             g_idle_active = true;
@@ -459,7 +545,7 @@ void sender_engine_tim_irq_handler(void)
     }
     else if (g_idle_bit == 0u && g_idle_half == 0u)
     {
-        pop = (head != g_hp_commit);
+        pop = queued;
         if (pop)
         {
             g_idle_active = false;
@@ -521,6 +607,11 @@ void sender_engine_tim_irq_handler(void)
 
     /* Advance the compare value; the timer toggles the output at the match. */
     TIM5->CCR1 = TIM5->CCR1 + (uint32_t)hp;
+
+    if (g_ramp_active)
+    {
+        dcc_ramp_step(hp);
+    }
 }
 
 /* ======================================================================= */
@@ -564,6 +655,7 @@ void sender_engine_init(sender_engine_t *eng)
 void sender_engine_reset(sender_engine_t *eng)
 {
     bool was_running;
+    bool was_ramping;
 
     if (eng == 0)
     {
@@ -571,6 +663,7 @@ void sender_engine_reset(sender_engine_t *eng)
     }
 
     was_running = eng->running;
+    was_ramping = g_ramp_active;
     if (was_running)
     {
         dcc_hw_stop();
@@ -580,7 +673,8 @@ void sender_engine_reset(sender_engine_t *eng)
 
     if (was_running)
     {
-        dcc_hw_start();
+        /* The decoder is still charged unless it was still ramping. */
+        dcc_hw_start(was_ramping);
         eng->running = true;
     }
 }
@@ -623,13 +717,26 @@ uint8_t sender_engine_start(sender_engine_t *eng, uint8_t fill_mode,
     {
         return SHP_STATUS_INTERNAL_ERROR;
     }
-    g_bridge_enable = bridge_enable;
     if (eng->running)
     {
-        /* e.g. a normal start after an aborted self test */
-        dcc_bridge_apply();
+        uint32_t primask = __get_PRIMASK();
+        __disable_irq();
+        if (!bridge_enable)
+        {
+            g_bridge_enable = false;
+            dcc_ramp_cancel();
+            dcc_bridge_apply();
+        }
+        else if (!g_bridge_enable)
+        {
+            /* e.g. a normal start after an aborted self test */
+            g_bridge_enable = true;
+            dcc_ramp_arm();
+        }
+        __set_PRIMASK(primask);
         return SHP_STATUS_OK;
     }
+    g_bridge_enable = bridge_enable;
 
     g_hp_head     = 0u;
     g_hp_tail     = 0u;
@@ -641,16 +748,9 @@ uint8_t sender_engine_start(sender_engine_t *eng, uint8_t fill_mode,
     dcc_idle_reset();
     dcc_idle_latch_timing();
     g_fill_mode = fill_mode;
-    dcc_hw_start();
+    dcc_hw_start(true);
     eng->running  = true;
     return SHP_STATUS_OK;
-}
-
-uint8_t sender_engine_soft_start(sender_engine_t *eng, uint8_t fill_mode,
-                                 bool bridge_enable)
-{
-    /* TODO: implement the soft start; this is currently a normal start. */
-    return sender_engine_start(eng, fill_mode, bridge_enable);
 }
 
 uint8_t sender_engine_stop(sender_engine_t *eng)
