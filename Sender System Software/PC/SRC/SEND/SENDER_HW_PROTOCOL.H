@@ -66,6 +66,9 @@ enum Shp_status
     SHP_STATUS_INTERNAL_ERROR = 6
 };
 
+/* START_CLK / SOFT_START_CLK payload flag: leave BR_ENABLE low (self tests). */
+static const uint8_t SHP_START_BRIDGE_OFF = 0x80;
+
 /* Host default payload size for chunked packet append commands. */
 static const uint16_t SHP_PACKET_CHUNK_MAX = 26;
 

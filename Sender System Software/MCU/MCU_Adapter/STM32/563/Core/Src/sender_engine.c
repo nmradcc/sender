@@ -101,6 +101,7 @@ static volatile uint16_t g_cfg_clk1t_us = 116u;
 /* Idle generator state (ISR only). Timing is latched per idle packet. */
 enum { FILL_IDLE = 0, FILL_ONES = 1, FILL_ZEROS = 2 };
 static volatile uint8_t g_fill_mode = FILL_IDLE;	/* filler when the FIFO is empty */
+static bool g_bridge_enable = true;     /* false: keep BR_ENABLE low while running */
 static bool g_idle_active;              /* true while idling, false while sending queued data */
 static uint8_t g_idle_bit;              /* bit index within the idle packet */
 static uint8_t g_idle_half;             /* 0 = first half-period of the bit */
@@ -366,14 +367,20 @@ static bool dcc_push_bits(const sender_engine_t *eng, uint32_t count, bool one)
 /* Hardware start / stop (TIM5 init owned by CubeMX)                       */
 /* ======================================================================= */
 
+static void dcc_bridge_apply(void)
+{
+    HAL_GPIO_WritePin(BR_ENABLE_GPIO_Port, BR_ENABLE_Pin,
+                      g_bridge_enable ? GPIO_PIN_SET : GPIO_PIN_RESET);
+}
+
 static void dcc_hw_start(void)
 {
     /* OC toggle state survives a stop; reset it so the first match goes high. */
     MODIFY_REG(TIM5->CCMR1, TIM_CCMR1_OC1M, TIM_OCMODE_FORCED_INACTIVE);
     MODIFY_REG(TIM5->CCMR1, TIM_CCMR1_OC1M, TIM_OCMODE_TOGGLE);
 
-    /* Ensure BR_ENABLE is high before starting DCC output */
-    HAL_GPIO_WritePin(BR_ENABLE_GPIO_Port, BR_ENABLE_Pin, GPIO_PIN_SET);
+    /* Set BR_ENABLE before starting DCC output */
+    dcc_bridge_apply();
 
     /* Ensure PA0 is back on TIM5_CH1 even after a prior STOP set it as GPIO. */
     HAL_TIM_MspPostInit(&htim5);
@@ -609,14 +616,18 @@ uint8_t sender_engine_set_timing(sender_engine_t *eng, uint16_t clk0t_us,
     return SHP_STATUS_OK;
 }
 
-uint8_t sender_engine_start(sender_engine_t *eng, uint8_t fill_mode)
+uint8_t sender_engine_start(sender_engine_t *eng, uint8_t fill_mode,
+                            bool bridge_enable)
 {
     if (eng == 0)
     {
         return SHP_STATUS_INTERNAL_ERROR;
     }
+    g_bridge_enable = bridge_enable;
     if (eng->running)
     {
+        /* e.g. a normal start after an aborted self test */
+        dcc_bridge_apply();
         return SHP_STATUS_OK;
     }
 
@@ -635,10 +646,11 @@ uint8_t sender_engine_start(sender_engine_t *eng, uint8_t fill_mode)
     return SHP_STATUS_OK;
 }
 
-uint8_t sender_engine_soft_start(sender_engine_t *eng, uint8_t fill_mode)
+uint8_t sender_engine_soft_start(sender_engine_t *eng, uint8_t fill_mode,
+                                 bool bridge_enable)
 {
     /* TODO: implement the soft start; this is currently a normal start. */
-    return sender_engine_start(eng, fill_mode);
+    return sender_engine_start(eng, fill_mode, bridge_enable);
 }
 
 uint8_t sender_engine_stop(sender_engine_t *eng)

@@ -77,6 +77,9 @@ enum shp_status
     SHP_STATUS_INTERNAL_ERROR = 6
 };
 
+/* START_CLK / SOFT_START_CLK payload flag: leave BR_ENABLE low (self tests). */
+#define SHP_START_BRIDGE_OFF 0x80u
+
 #define SHP_PACKET_CHUNK_MAX 26u
 
 typedef struct sender_status_payload

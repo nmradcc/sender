@@ -914,7 +914,8 @@ do_mcu_self_tests( void )
 
 	/* 4. START_CLK */
 	{
-		bool started = Lhw_if->start_clock();
+		// Keep the bridge off so the track outputs stay dead during the test.
+		bool started = Lhw_if->start_clock( SENDER_FILL_IDLE, false );
 		SELF_CHECK( "4. START_CLK", started );
 		if ( started )
 		{
