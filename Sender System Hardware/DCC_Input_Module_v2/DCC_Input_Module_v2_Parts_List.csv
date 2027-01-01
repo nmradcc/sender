@@ -1,0 +1,22 @@
+﻿Qty per board,References,Value,Description,Manufacturer,Manufacturer Part Number,DigiKey Part Number,Notes
+3,"C1, C3, C4",100nF,"Ceramic capacitor 0.1 uF 50 V X7R, 5.08 mm leads",KEMET,C322C104K5R5TA,399-4329-ND,
+1,C2,10uF,"Electrolytic capacitor 10 uF 50 V, 5 mm dia, 2 mm leads",Panasonic,ECA-1HM100,,"Mouser 667-ECA-1HM100. Any 10 uF, 16 V or higher, same size works"
+2,"D1, D9",UF4004,"Diode 400 V 1 A ultrafast, DO-41",Vishay,UF4004-E3/54,UF4004-E3/54GICT-ND,Band = cathode (K)
+1,D2,L-59EGW,"LED 5 mm red/green, 3 leads, common cathode",Kingbright,WP59EGW,754-1232-ND,Current name for L-59EGW. Not the /CA version (common anode)
+4,"D3, D4, D5, D6",1N4148,"Diode 100 V 200 mA, DO-35",onsemi,1N4148,,"Glass through-hole type, not 1N4148W"
+2,"D7, D8",RED 3mm,LED 3 mm red diffused,Kingbright,WP710A10ID,754-1606-ND,Any standard red 3 mm LED works
+1,J1,OSTVN12A150,"Terminal block 12-way, 2.54 mm",On Shore Technology,OSTVN12A150,ED10568-ND,
+1,J2,302-R101,"Box header 2x5, right angle, 2.54 mm",On Shore Technology,302-R101,ED10533-ND,
+1,"JP1, JP2, JP3, JP4",2-pin jumper,"Pin header 2.54 mm, 1x40 breakaway",Sullins,PRPC040SAAN-RC,S1011EC-40-ND,One strip: break off 4 pieces of 2 pins
+2,"Q1, Q2",LP0701N3-G,"MOSFET P-channel logic level, TO-92",Microchip,LP0701N3-G,LP0701N3-G-ND,Do not substitute BS250P
+7,"R1, R2, R3, R4, R5, R6, R7",1k,Resistor 1k 1/4 W 1% axial,Yageo,MFR-25FBF52-1K,1.00KXBK-ND,Any 1/4 W axial resistor works
+1,R8,100R,Resistor 100R 1/4 W 1% axial,Yageo,MFR-25FBF52-100R,,Any 1/4 W axial resistor works
+2,"R9, R14",100k,Resistor 100k 1/4 W 1% axial,Yageo,MFR-25FBF52-100K,,Any 1/4 W axial resistor works
+6,"R10, R11, R13, R16, R21, R22",10k,Resistor 10k 1/4 W 1% axial,Yageo,MFR-25FBF52-10K,10.0KXBK-ND,Any 1/4 W axial resistor works
+2,"R12, R15",10k trimmer,"Trimmer 10k single turn, top adjust",Bourns,3386P-1-103LF,3386P-103LF-ND,
+2,"R17, R18",2.2k,Resistor 2.2k 1/4 W 1% axial,Yageo,MFR-25FBF52-2K2,MFR-25FBF52-2K2-ND,Any 1/4 W axial resistor works
+2,"R19, R20",680R,Resistor 680R 1/4 W 1% axial,Yageo,MFR-25FBF52-680R,,Any 1/4 W axial resistor works
+8,"U1, U2, U3, U4, U5, U6, U7, U8",TLP240A(F),"Photorelay 60 V 0.5 A, DIP-4 through-hole",Toshiba,"TLP240A(D4,F",264-TLP240A(D4F-ND,"D4 type = equivalent for TLP240A(F). Avoid LF1, TP1 (surface mount)"
+1,U9,LM393N,"Dual comparator, DIP-8",Texas Instruments,LM393P,296-1398-5-ND,Same part as LM393N; LM393N/NOPB also fits
+2,"U10, U11",TEPT5700,"Ambient light phototransistor, 5 mm",Vishay,TEPT5700,751-1059-ND,
+4,for JP1-JP4,Jumper cap,"Shorting jumper 2.54 mm, 2-way",Sullins,SPC02SYAN,S9001-ND,Not soldered

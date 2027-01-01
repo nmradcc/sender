@@ -38,3 +38,6 @@ $RECYCLE.BIN/
 
 # Logs
 *.log
+
+# History folders
+**/.history/

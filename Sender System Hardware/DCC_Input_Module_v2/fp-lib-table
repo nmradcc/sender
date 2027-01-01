@@ -1,0 +1,4 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "DCC_Input_Module_v2")(type "KiCad")(uri "${KIPRJMOD}/DCC_Input_Module_v2.pretty")(options "")(descr "J1 and J2 footprints for this project"))
+)
